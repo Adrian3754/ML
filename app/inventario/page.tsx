@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useId, useMemo, useState, type FormEvent, type ReactNode } from "react";
+import { startTransition, useEffect, useId, useMemo, useState, type FormEvent, type ReactNode } from "react";
 import {
   createMaterialAreaAction,
   getConsumptionHistoryAction,
@@ -71,7 +71,7 @@ const mexicoTimeFormatter = new Intl.DateTimeFormat("es-MX", {
   minute: "2-digit",
 });
 
-function getMexicoDateInputValue(date = new Date()) {
+function getMexicoDateInputValue(date: Date) {
   const parts = new Intl.DateTimeFormat("en-CA", {
     timeZone: "America/Mexico_City",
     year: "numeric",
@@ -82,10 +82,10 @@ function getMexicoDateInputValue(date = new Date()) {
   return `${values.year}-${values.month}-${values.day}`;
 }
 
-function createEmptyRequisitionForm() {
+function createEmptyRequisitionForm(fechaSolicitud: string) {
   return {
     departamento_solicitante: "",
-    fecha_solicitud: getMexicoDateInputValue(),
+    fecha_solicitud: fechaSolicitud,
     fecha_estimada: "",
     motivo: "",
     solicitado_por: "",
@@ -884,10 +884,12 @@ function RequisitionsList({
   requisitions,
   busyId,
   onStatusChange,
+  today,
 }: {
   requisitions: RequisicionMaterial[];
   busyId: string | null;
   onStatusChange: (id: string, status: "completa" | "cancelada") => void;
+  today: string;
 }) {
   if (requisitions.length === 0) {
     return (
@@ -897,26 +899,31 @@ function RequisitionsList({
     );
   }
 
-  const today = getMexicoDateInputValue();
   return (
     <div className="space-y-3">
       {requisitions.map((requisition) => {
-        const daysRemaining = Math.round(
-          (Date.parse(`${requisition.fecha_estimada}T00:00:00Z`) -
-            Date.parse(`${today}T00:00:00Z`)) /
-            86_400_000
-        );
+        const daysRemaining = today
+          ? Math.round(
+              (Date.parse(`${requisition.fecha_estimada}T00:00:00Z`) -
+                Date.parse(`${today}T00:00:00Z`)) /
+                86_400_000
+            )
+          : null;
         const isPending = requisition.estado === "pendiente";
-        const deadlineText = daysRemaining > 0
-          ? `Faltan ${daysRemaining} día${daysRemaining === 1 ? "" : "s"}`
-          : daysRemaining === 0
-            ? "Vence hoy"
-            : `Vencida hace ${Math.abs(daysRemaining)} día${daysRemaining === -1 ? "" : "s"}`;
-        const deadlineStyle = daysRemaining < 0
-          ? "bg-rose-100 text-rose-800"
-          : daysRemaining <= 3
-            ? "bg-amber-100 text-amber-900"
-            : "bg-emerald-100 text-emerald-800";
+        const deadlineText = daysRemaining === null
+          ? "Calculando fecha..."
+          : daysRemaining > 0
+            ? `Faltan ${daysRemaining} día${daysRemaining === 1 ? "" : "s"}`
+            : daysRemaining === 0
+              ? "Vence hoy"
+              : `Vencida hace ${Math.abs(daysRemaining)} día${daysRemaining === -1 ? "" : "s"}`;
+        const deadlineStyle = daysRemaining === null
+          ? "bg-slate-100 text-slate-600"
+          : daysRemaining < 0
+            ? "bg-rose-100 text-rose-800"
+            : daysRemaining <= 3
+              ? "bg-amber-100 text-amber-900"
+              : "bg-emerald-100 text-emerald-800";
 
         return (
           <article key={requisition.id} className="rounded-2xl border border-slate-200 bg-white p-4 sm:p-5">
@@ -1056,7 +1063,8 @@ export default function InventarioPage() {
     lines: [{ id: 0, material_id: "", cantidad: "" }],
     detalle: "",
   });
-  const [requisitionForm, setRequisitionForm] = useState(createEmptyRequisitionForm);
+  const [requisitionForm, setRequisitionForm] = useState(() => createEmptyRequisitionForm(""));
+  const [today, setToday] = useState("");
 
   const canManage = Number(session?.nivel_jerarquia ?? 3) <= 2;
   const isConsumptionOnly = Number(session?.nivel_jerarquia) === 4;
@@ -1064,6 +1072,16 @@ export default function InventarioPage() {
     () => Object.values(areaData).flatMap((area) => area.materiales).filter(lowStock),
     [areaData]
   );
+
+  useEffect(() => {
+    const currentDate = getMexicoDateInputValue(new Date());
+    startTransition(() => {
+      setToday(currentDate);
+      setRequisitionForm((current) =>
+        current.fecha_solicitud ? current : { ...current, fecha_solicitud: currentDate }
+      );
+    });
+  }, []);
 
   useEffect(() => {
     let active = true;
@@ -1258,7 +1276,7 @@ export default function InventarioPage() {
     }
     if (nextDialog === "requisicion") {
       setRequisitionForm({
-        ...createEmptyRequisitionForm(),
+        ...createEmptyRequisitionForm(getMexicoDateInputValue(new Date())),
         solicitado_por: session?.nombre || session?.numero_empleado || "",
       });
     }
@@ -1589,7 +1607,7 @@ export default function InventarioPage() {
           unidad: detail.unidad,
         })),
       });
-      setRequisitionForm(createEmptyRequisitionForm());
+      setRequisitionForm(createEmptyRequisitionForm(getMexicoDateInputValue(new Date())));
       setDialog(null);
       setAdminModule("requisiciones");
       setRequisitionsLoading(true);
@@ -2009,6 +2027,7 @@ export default function InventarioPage() {
                 requisitions={requisitions}
                 busyId={requisitionBusyId}
                 onStatusChange={handleRequisitionStatusChange}
+                today={today}
               />
             )}
           </Section>

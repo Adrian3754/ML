@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState, type FormEvent } from "react";
+import { startTransition, useEffect, useMemo, useState, type FormEvent } from "react";
 import {
   actualizarRegistroCorteAction,
   crearProveedorFrutaAction,
@@ -43,8 +43,8 @@ function number(value: number, digits = 3) {
   return value.toLocaleString("es-MX", { maximumFractionDigits: digits });
 }
 
-const emptyForm = (): RegistroCorteInput => ({
-  fecha: localDateValue(),
+const emptyForm = (fecha: string): RegistroCorteInput => ({
+  fecha,
   lugar_origen: "",
   proveedor_id: "",
   factura_flete: "",
@@ -61,7 +61,7 @@ const emptyForm = (): RegistroCorteInput => ({
 export default function CortesPage() {
   const [registros, setRegistros] = useState<RegistroCorte[]>([]);
   const [proveedores, setProveedores] = useState<ProveedorFruta[]>([]);
-  const [form, setForm] = useState<RegistroCorteInput>(emptyForm);
+  const [form, setForm] = useState<RegistroCorteInput>(() => emptyForm(""));
   const [editingId, setEditingId] = useState<string | null>(null);
   const [deletingId, setDeletingId] = useState<string | null>(null);
   const [nombreProveedor, setNombreProveedor] = useState("");
@@ -85,6 +85,12 @@ export default function CortesPage() {
   const importeRequestKey = JSON.stringify([debouncedSearch, proveedorFilter, refreshKey]);
   const loading = loadedQueryKey !== pageRequestKey;
   const importeLoading = loadedImporteQueryKey !== importeRequestKey;
+
+  useEffect(() => {
+    startTransition(() => {
+      setForm((current) => current.fecha ? current : { ...current, fecha: localDateValue() });
+    });
+  }, []);
 
   useEffect(() => {
     let mounted = true;
@@ -207,7 +213,7 @@ export default function CortesPage() {
       } else {
         await crearRegistroCorteAction(form);
       }
-      setForm(emptyForm());
+      setForm(emptyForm(localDateValue()));
       setEditingId(null);
       setSuccess(editingId ? "Recepción actualizada correctamente." : "Recepción de fruta guardada correctamente.");
       setPage(1);
@@ -242,7 +248,7 @@ export default function CortesPage() {
 
   function handleCancelEdit() {
     setEditingId(null);
-    setForm(emptyForm());
+    setForm(emptyForm(localDateValue()));
     setError("");
     setSuccess("");
   }

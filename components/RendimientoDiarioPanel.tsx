@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState, type FormEvent } from "react";
+import { startTransition, useEffect, useState, type FormEvent } from "react";
 import Image from "next/image";
 import {
   actualizarRendimientoDiarioAction,
@@ -38,8 +38,8 @@ function fechaLocalValue() {
   return `${now.getFullYear()}-${month}-${day}`;
 }
 
-const emptyRendimientoDiario = (): RendimientoDiarioForm => ({
-  fecha: fechaLocalValue(),
+const emptyRendimientoDiario = (fecha: string): RendimientoDiarioForm => ({
+  fecha,
   yaca_bola_kg: "",
   empacado_kg: "",
   pulpa_kg: "",
@@ -123,7 +123,7 @@ function porcentajeBueno(registro: RendimientoDiario) {
 
 export default function RendimientoDiarioPanel() {
   const [registros, setRegistros] = useState<RendimientoDiario[]>([]);
-  const [form, setForm] = useState<RendimientoDiarioForm>(emptyRendimientoDiario);
+  const [form, setForm] = useState<RendimientoDiarioForm>(() => emptyRendimientoDiario(""));
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
@@ -132,6 +132,9 @@ export default function RendimientoDiarioPanel() {
 
   useEffect(() => {
     let active = true;
+    startTransition(() => {
+      setForm((current) => current.fecha ? current : { ...current, fecha: fechaLocalValue() });
+    });
     getRendimientosDiariosAction()
       .then((data) => {
         if (active) setRegistros(data);
@@ -197,7 +200,7 @@ export default function RendimientoDiarioPanel() {
         [saved, ...current.filter((registro) => registro.id !== saved.id)]
           .sort((a, b) => b.fecha.localeCompare(a.fecha))
       );
-      setForm(emptyRendimientoDiario());
+      setForm(emptyRendimientoDiario(fechaLocalValue()));
       setEditingId(null);
       setSuccess(editingId ? "Rendimiento diario actualizado." : "Rendimiento diario guardado.");
     } catch (saveError: unknown) {
@@ -237,7 +240,7 @@ export default function RendimientoDiarioPanel() {
 
   function cancelarEdicion() {
     setEditingId(null);
-    setForm(emptyRendimientoDiario());
+    setForm(emptyRendimientoDiario(fechaLocalValue()));
     setError("");
     setSuccess("");
   }

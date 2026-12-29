@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useMemo, useState, type FormEvent } from "react";
+import { startTransition, useEffect, useMemo, useState, type FormEvent } from "react";
 import {
   getEmbarquesAction,
   getLotesParaEmbarqueAction,
@@ -30,7 +30,7 @@ function fechaVisible(value: string) {
 export default function EmbarquesPage() {
   const [embarques, setEmbarques] = useState<Embarque[]>([]);
   const [lotesDisponibles, setLotesDisponibles] = useState<LoteEmbarque[]>([]);
-  const [fecha, setFecha] = useState(fechaLocalHoy);
+  const [fecha, setFecha] = useState("");
   const [cantidadPalets, setCantidadPalets] = useState("1");
   const [detalle, setDetalle] = useState<DetalleEmbarque[]>([]);
   const [destino, setDestino] = useState("");
@@ -53,6 +53,7 @@ export default function EmbarquesPage() {
 
   useEffect(() => {
     let active = true;
+    startTransition(() => setFecha(fechaLocalHoy()));
     Promise.all([getEmbarquesAction(), getLotesParaEmbarqueAction()])
       .then(([embarquesData, lotesData]) => {
         if (!active) return;
