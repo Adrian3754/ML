@@ -1,17 +1,17 @@
-# M Lopez
+# M. López Fresh and Dried
 
-Aplicacion web de gestion operativa desarrollada con Next.js.
+Sitio informativo de la empresa agroexportadora M. López.
 
-## Desarrollo
+## Desarrollo local
 
 ```bash
 npm install
 npm run dev
 ```
 
-La aplicacion se ejecuta en `http://localhost:3000`.
+El sitio estará disponible en `http://localhost:3000`.
 
-## Verificacion
+## Verificación
 
 ```bash
 npm run lint

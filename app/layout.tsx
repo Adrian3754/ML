@@ -14,8 +14,8 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "M Lopez",
-  description: "Sistema de gestion y operaciones de M Lopez",
+  title: "M. López Fresh and Dried",
+  description: "Empresa agroexportadora de yaca fresca y deshidratada en México.",
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
